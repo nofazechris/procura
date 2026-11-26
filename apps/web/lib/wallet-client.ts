@@ -1,5 +1,5 @@
 import { createWalletClient, custom, getAddress } from "viem";
-import { BASE_CHAIN_ID, BASE_EXPLORER, BASE_USDC_ADDRESS, KITE_NETWORKS, shortAddress, usdcTransferData, type KiteChainId } from "@procura/shared";
+import { BASE_CHAIN_ID, BASE_EXPLORER, BASE_USDC_ADDRESS, shortAddress, usdcTransferData, type KiteChainId } from "@procura/shared";
 import { api } from "./api-client";
 import type { WalletDTO } from "./dto";
 
@@ -23,28 +23,11 @@ export function injectedProvider(): Eip1193 | null {
 const hex = (n: number) => `0x${n.toString(16)}`;
 const codeOf = (e: unknown) => (typeof e === "object" && e && "code" in e ? Number((e as { code: unknown }).code) : undefined);
 
-async function ensureNetwork(p: Eip1193, chainId: KiteChainId) {
-  const net = KITE_NETWORKS[chainId];
-  try {
-    await p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex(chainId) }] });
-  } catch (e) {
-    if (codeOf(e) === 4001) throw new WalletError("REJECTED", "You declined the network switch.");
-    // 4902: the wallet does not know this network yet, so offer to add it.
-    await p.request({
-      method: "wallet_addEthereumChain",
-      params: [{
-        chainId: hex(chainId), chainName: net.name, rpcUrls: [net.rpcUrl], blockExplorerUrls: [net.explorerUrl],
-        nativeCurrency: { name: net.nativeSymbol, symbol: net.nativeSymbol, decimals: 18 },
-      }],
-    }).catch((err: unknown) => {
-      throw new WalletError(codeOf(err) === 4001 ? "REJECTED" : "FAILED", "Could not switch your wallet to the Kite network.");
-    });
-  }
-}
-
 /**
  * Connect the browser wallet, have the person sign Procura's challenge, and link the address.
- * Signing moves no funds. The server verifies the signature; nothing here is trusted.
+ * Signing moves no funds, and a signed message does not depend on which network the wallet is on, so
+ * the wallet is never asked to switch networks here (funding switches to Base only when sending).
+ * The server verifies the signature; nothing here is trusted.
  */
 export async function linkBrowserWallet(chainId: KiteChainId, label?: string): Promise<WalletDTO> {
   const provider = injectedProvider();
@@ -54,7 +37,6 @@ export async function linkBrowserWallet(chainId: KiteChainId, label?: string): P
     const first = accounts[0];
     if (!first) throw new WalletError("FAILED", "Your wallet did not share an account.");
     const address = getAddress(first);
-    await ensureNetwork(provider, chainId);
 
     const challenge = await api<{ message: string; token: string }>("/wallets/challenge", { method: "POST", body: { address, chainId } });
     const wallet = createWalletClient({ account: address, transport: custom(provider) });
