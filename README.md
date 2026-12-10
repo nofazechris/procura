@@ -4,6 +4,9 @@ A safe AI buyer. Tell it what you need. It researches the options, you confirm, 
 spending session you approve with your passkey, and when a seller has no website it can phone them.
 It never holds your card or your keys, and it cannot spend a cent you have not approved.
 
+**Live site:** https://procura-buyer.onrender.com (free host: the first load can take about 30 seconds, and
+Kite Passport actions are switched off there).
+
 ```
 research  ->  confirm  ->  pay  ->  call, if needed
 ```
@@ -30,6 +33,7 @@ shop and pay on your behalf, safely.*
 | Real Amazon checkout from the Passport wallet | Built and tested with a fake `kpass`. Needs a funded wallet to run for real |
 | Seller checks (sanctions, registry, email) | Built and tested with fake replies. Parsers follow the services' documented fields; check the first real reply |
 | Real phone calls (StablePhone) | Built and tested with a fake `kpass`. Needs a funded wallet to run for real |
+| Seller risk rating by a [SERV Graph](docs/serv-graph.md) from the Kite check results | Built, tested, and run against the real graph |
 | Funding the buyer from your wallet | Built. The USDC transfer prompt needs a browser wallet to try |
 
 Real checkout holds the order total plus a buffer up front and refunds what is not used (Kite's rule:
