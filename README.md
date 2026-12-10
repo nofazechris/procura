@@ -123,3 +123,7 @@ Command menu on Ctrl or Cmd+K.
 - One `kpass` login serves one account, so only the account named in `PASSPORT_BUSINESS_ID` can pay. Real
   multi-user use needs a per-user Passport worker or an HTTP API from Kite.
 - The audit log is append-only by design. Test accounts cannot be deleted.
+
+## Licence
+
+[MIT](LICENSE). The fonts in `video/assets/fonts` are third-party and keep their own SIL Open Font Licence.
