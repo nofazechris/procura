@@ -1,3 +1,4 @@
+import type { CheckResults } from "@procura/procurement/core";
 import type {
   MemberRole, PaymentStatus, PurchaseOrderStatus, RequestStatus, SupplierEvidenceSummary, SupplierSourceType,
   VerificationStatus,
@@ -205,3 +206,6 @@ export interface LivePlanDTO {
 }
 export interface LiveReceiptDTO { paymentId: string; orderId: string; status: "paid" | "pending"; orderStatus: string; txHash: string | null; held: string; ceiling: string; note: string }
 export interface OrderStatusDTO { known: boolean; paymentStatus: string; order?: { orderStatus: string; paymentStatus: string | null; total: string | null; merchantOrderIds: string[]; refundAmount: string | null } | null }
+
+export interface RiskPlanDTO { configured: boolean; checks: CheckResults }
+export interface RiskDTO { risk: "low" | "medium" | "high"; headline: string; reasons: string[]; nextSteps: string[]; raised: boolean; removed: number; checks: CheckResults; runId: string | null }

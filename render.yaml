@@ -38,5 +38,7 @@ services:
         sync: false
       - key: SERV_API_KEY
         sync: false
+      - key: SERV_RISK_GRAPH_ID
+        sync: false
       - key: PASSPORT_BUSINESS_ID
         sync: false

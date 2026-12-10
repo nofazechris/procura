@@ -20,6 +20,8 @@ const schema = z.object({
   SERV_API_KEY: blank(z.string().min(1).optional()),
   SERV_BASE_URL: blank(z.string().url().default("https://inference-api.openserv.ai")),
   SERV_MODEL: blank(z.string().min(1).default("gpt-5.4-mini")),
+  /** The SERV Graph that rates seller risk (its gr_ id, from console.openserv.ai/graphs). Without it that panel says it is not connected. */
+  SERV_RISK_GRAPH_ID: blank(z.string().regex(/^gr_[A-Za-z0-9_-]+$/, "Must be a gr_ id").optional()),
   /**
    * Kite Passport has no public HTTP API, only the `kpass` CLI, which keeps one login per working folder.
    * KPASS_BIN is the executable, PASSPORT_HOME the folder that holds its .kite-passport login, and

@@ -107,3 +107,75 @@ export async function servJson<S extends z.ZodType>(req: ServJsonRequest<S>): Pr
     usage: { promptTokens: u.prompt_tokens ?? 0, completionTokens: u.completion_tokens ?? 0, totalTokens: u.total_tokens ?? 0 },
   };
 }
+
+const GraphResponse = z.object({
+  output_text: z.string().optional(),
+  output: z.array(z.object({
+    type: z.string(),
+    content: z.array(z.object({ type: z.string(), text: z.string().optional() })).optional(),
+  })).optional(),
+  usage: z.object({ input_tokens: z.number(), output_tokens: z.number(), total_tokens: z.number() }).partial().optional(),
+});
+
+export interface ServGraphResult<T> { data: T; /** SERV's id for the run, as shown in the console. */ runId: string | null; usage: ServUsage }
+
+/**
+ * Runs a SERV Graph: the graph's id goes where a model name would, and the structured input goes in
+ * `instructions`. The graph is no more trusted than a model: its answer must parse against `schema`.
+ */
+export async function servGraph<S extends z.ZodType>(req: { graphId: string; input: unknown; schema: S; timeoutMs?: number }): Promise<ServGraphResult<z.infer<S>>> {
+  const env = serverEnv();
+  if (!env.SERV_API_KEY) {
+    throw new ServiceError("SERV_NOT_CONFIGURED", "SERV Reasoning is not connected. Add SERV_API_KEY to enable the agent.", 503);
+  }
+  const send = () => fetch(`${env.SERV_BASE_URL.replace(/\/+$/, "")}/v1/responses`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.SERV_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: req.graphId, instructions: JSON.stringify(req.input) }),
+    signal: AbortSignal.timeout(req.timeoutMs ?? 60_000),
+  });
+
+  let res: Response;
+  try {
+    try {
+      res = await send();
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      await new Promise((r) => setTimeout(r, 400));
+      res = await send();
+    }
+  } catch (e) {
+    console.error("[serv] graph request failed:", e instanceof Error ? e.name : "unknown");
+    throw new ServiceError("SERV_UNAVAILABLE", "The agent could not be reached. Try again in a moment.", 502);
+  }
+
+  if (!res.ok) {
+    console.error("[serv] graph upstream status", res.status);
+    if (res.status === 429) throw new ServiceError("SERV_RATE_LIMITED", "The agent is busy right now. Try again shortly.", 429);
+    if (res.status === 401) throw new ServiceError("SERV_AUTH", "SERV rejected the configured API key.", 502);
+    if (res.status === 402) throw new ServiceError("SERV_BALANCE", "The SERV balance is too low to run this.", 502);
+    if (res.status === 404 || res.status === 409) throw new ServiceError("SERV_GRAPH", "SERV could not run the configured graph. Check SERV_RISK_GRAPH_ID in the console.", 502);
+    throw new ServiceError("SERV_UNAVAILABLE", "The agent is unavailable right now. Try again in a moment.", 502);
+  }
+
+  const body = GraphResponse.safeParse(await res.json().catch(() => null));
+  if (!body.success) throw new ServiceError("SERV_BAD_OUTPUT", "The agent returned an unreadable answer.", 502);
+  const text = body.data.output_text
+    ?? (body.data.output ?? []).filter((o) => o.type === "message").flatMap((o) => o.content ?? []).filter((c) => c.type === "output_text").map((c) => c.text ?? "").join("");
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new ServiceError("SERV_BAD_OUTPUT", "The agent returned an answer that was not valid JSON.", 502);
+  }
+  const parsed = req.schema.safeParse(raw);
+  if (!parsed.success) throw new ServiceError("SERV_BAD_OUTPUT", "The agent's answer did not match the expected format.", 502);
+
+  const u = body.data.usage ?? {};
+  return {
+    data: parsed.data,
+    runId: res.headers.get("x-openserv-request-id"),
+    usage: { promptTokens: u.input_tokens ?? 0, completionTokens: u.output_tokens ?? 0, totalTokens: u.total_tokens ?? 0 },
+  };
+}

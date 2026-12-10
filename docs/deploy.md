@@ -48,6 +48,7 @@ Setting a start command in the dashboard replaces the Dockerfile's `CMD`, so lea
 |---|---|
 | `REQUIRE_EMAIL_VERIFICATION` | `false` for now. There is no email provider yet, so verification and password-reset emails cannot be sent. |
 | `ALLOW_FIXED_USD_PEG` | `true`. Amazon orders are in USD and the payment asset is treated 1 to 1. Without it, ordering fails safely instead of guessing a rate. |
+| `SERV_RISK_GRAPH_ID` | The `gr_` id of the seller risk graph (see [serv-graph.md](serv-graph.md)). Without it the Seller risk panel says it is not connected. |
 | `PASSPORT_HOME` | A folder on the persistent disk. The CLI's login lives in `.kite-passport` inside it and is never read or returned by the app. |
 | `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` | The public address of the deployed app. |
 

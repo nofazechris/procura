@@ -13,6 +13,7 @@ import { totalOf, spentOrders } from "@/lib/derive";
 import { SupplierStatePill, supplierState } from "@/components/supplier-state";
 import { CallPanel } from "@/components/call-panel";
 import { VerifyPanel } from "@/components/verify-panel";
+import { RiskPanel } from "@/components/risk-panel";
 
 function Stat({ v, l }: { v: string | number; l: string }) {
   return <div className="stat"><div className="sv num">{v}</div><div className="sl">{l}</div></div>;
@@ -143,7 +144,7 @@ export default function SupplierProfilePage() {
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-                {s.sourceType === "demo" || s.sourceType === "marketplace" ? null : <><VerifyPanel supplierId={id} canSpend={canSpend} /><CallPanel supplierId={id} sellerName={s.name} /></>}
+                {s.sourceType === "demo" || s.sourceType === "marketplace" ? null : <><VerifyPanel supplierId={id} canSpend={canSpend} /><RiskPanel supplierId={id} /><CallPanel supplierId={id} sellerName={s.name} /></>}
                 <div className="card" style={{ padding: 20 }}>
                   <div className="sec-head"><h2>Verification evidence</h2></div>
                   {EVIDENCE_CHECKS.map((chk) => {

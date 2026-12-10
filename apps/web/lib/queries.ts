@@ -10,8 +10,7 @@ import {
 } from "./demo/store";
 import type {
   ActivityDTO, ApprovalDTO, BusinessDTO, ComparisonView, MemberDTO, OrderDetailDTO, OrderDTO, PaymentDTO, PolicyDTO,
-  RequestDetailDTO, RequestDTO, SourcingSummaryDTO, SupplierDetailDTO, SupplierDTO, WalletBalancesDTO, WalletDTO, PassportDTO, PassportSessionDTO, VerifyPlanDTO, VerifyRunDTO, CallScriptDTO, CallInfoDTO, CallStatusDTO, LivePlanDTO, LiveReceiptDTO, OrderStatusDTO,
-} from "./dto";
+  RequestDetailDTO, RequestDTO, SourcingSummaryDTO, SupplierDetailDTO, SupplierDTO, WalletBalancesDTO, WalletDTO, PassportDTO, PassportSessionDTO, VerifyPlanDTO, VerifyRunDTO, CallScriptDTO, CallInfoDTO, CallStatusDTO, LivePlanDTO, LiveReceiptDTO, OrderStatusDTO, RiskDTO, RiskPlanDTO } from "./dto";
 
 /** Demo throws ServiceError; live throws ApiClientError. Present both the same way. */
 export function errorMessage(e: unknown): string {
@@ -303,6 +302,14 @@ export const useVerifyPlan = (supplierId: string) =>
 export interface VerifyInput { checks: string[]; sessionId: string; maxCost: string }
 export const useVerifySupplier = (supplierId: string) =>
   useRefreshingMutation<VerifyInput, VerifyRunDTO>((i) => api(`/suppliers/${supplierId}/verify`, { method: "POST", body: i }), NOT_IN_DEMO);
+
+/** The seller risk graph: what it would read, and the rating itself. Advice only. */
+export const useRiskPlan = (supplierId: string) =>
+  useModeQuery<RiskPlanDTO>(["risk-plan", supplierId], () => api(`/suppliers/${supplierId}/risk`), async () => ({
+    configured: false, checks: { sanctions: "not_run", registry: "not_run", email: "not_run" },
+  }));
+export const useAssessRisk = (supplierId: string) =>
+  useMutation<RiskDTO, unknown, void>({ mutationFn: () => api(`/suppliers/${supplierId}/risk`, { method: "POST" }) });
 
 /** The agent drafts what it would say on a call. A rehearsal only: nobody is called. */
 export const useCallScript = (supplierId: string) =>

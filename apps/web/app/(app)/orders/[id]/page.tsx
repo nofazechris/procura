@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { ApproveOrderModal, DestinationPill } from "@/components/approve-order";
 import { Icon } from "@/components/icon";
+import { RiskPanel } from "@/components/risk-panel";
 import { Modal, useToast } from "@/components/overlays";
 import { Async, DemoTag, OrderStatusPill, PageHead, Pill, SpecRow } from "@/components/ui";
 import { useApp, useCan } from "@/lib/app-context";
@@ -65,6 +66,10 @@ export default function OrderDetailPage() {
                 {pending && canDecide ? <button className="btn btn-pri" onClick={() => setApproving(true)}><Icon name="shield" /> Review and approve</button> : null}
               </>}
             />
+
+            {pending && d.supplier && d.supplier.sourceType !== "demo" && !marketplace ? (
+              <div style={{ marginBottom: 16 }}><RiskPanel supplierId={d.supplier.id} /></div>
+            ) : null}
 
             <div className="card po-doc">
               <div className="po-head">
